@@ -1,82 +1,83 @@
+Italiano: [README.it.md](README.it.md)
 # check_zte_h388x
 
-Plugin Nagios/Icinga per il modem ZTE H388X (firmware AGZHP_1.4.4), che legge
-via interfaccia web: stato della WAN (fibra/SFP), traffico delle porte LAN,
-traffico e dispositivi Wi-Fi, host connessi.
+Nagios/Icinga plugin for the ZTE H388X modem (firmware AGZHP_1.4.4). It reads the
+web interface to check the WAN status (fiber/SFP), LAN port traffic, Wi-Fi traffic
+and devices, and connected hosts.
 
-## Requisiti
+## Requirements
 
-- Python 3.8 o superiore (solo libreria standard, nessuna dipendenza esterna)
-- Accesso HTTP al modem dal server di monitoraggio
-- Un utente con permessi di sola lettura sul modem (consigliato)
+- Python 3.8 or later (standard library only, no external dependencies)
+- HTTP access to the modem from the monitoring server
+- A read-only user on the modem (recommended)
 
-## Installazione
+## Installation
 
-Con OMD, il plugin va nella cartella dei plugin del site:
-
-```bash
-cp check_zte_h388x.py /omd/sites/sito/local/lib/monitoring-plugins/check_zte_h388x
-chmod 755 /omd/sites/sito/local/lib/monitoring-plugins/check_zte_h388x
-```
-
-## Credenziali
-
-Il plugin legge utente e password da un file `KEY=VALUE`:
-
-```
-# /omd/sites/sito/etc/zte.env
-ZTE_USER=user
-ZTE_PASS=la_tua_password
-```
-
-Permessi: il file deve essere leggibile solo dall'utente del site.
+With OMD, copy the plugin to the site's plugin directory:
 
 ```bash
-chown sito:sito /omd/sites/sito/etc/zte.env
-chmod 600 /omd/sites/sito/etc/zte.env
+cp check_zte_h388x.py /omd/sites/casa/local/lib/monitoring-plugins/check_zte_h388x
+chmod 755 /omd/sites/casa/local/lib/monitoring-plugins/check_zte_h388x
 ```
 
-Il plugin si rifiuta di partire se il file è accessibile da altri utenti.
+## Credentials
 
-## File dei dispositivi autorizzati
-
-Opzionale, usato dalla modalità `hosts`. Formato di ogni riga:
+The plugin reads the username and password from a `KEY=VALUE` file:
 
 ```
-mac hostname   # commento
-mac,hostname   # commento
-mac            # senza hostname
+# /omd/sites/casa/etc/zte.env
+ZTE_USER=admin
+ZTE_PASS=your_password
 ```
 
-Il commento dopo `#` viene ignorato. Esempio:
+Permissions: the file must be readable only by the site user.
 
-```
-# dispositivi autorizzati
-86:W9:1E:Q3:LF:B9   phone           # telefono
-B8:27:EB:Z3:79:1W   berry           # raspberry
-00:0C:HL:D4:D3:92   vmlinux         # VM
+```bash
+chown casa:casa /omd/sites/casa/etc/zte.env
+chmod 600 /omd/sites/casa/etc/zte.env
 ```
 
-Regole:
+The plugin refuses to run if the file is accessible by other users.
 
-- il MAC va in formato `xx:xx:xx:xx:xx:xx`, con i due punti;
-- l'hostname non può contenere spazi (usa `-` o `_`);
-- una riga con più di due campi o un MAC non valido fa fallire il check con
-  l'indicazione del numero di riga.
+## Authorized devices file
 
-Il nome risolto nella tabella è quello del file; se manca, il nome annunciato
-dal dispositivo; se manca anche quello, `(nessun nome)`.
+Optional, used by the `hosts` mode. Format of each line:
 
-## Modalità
+```
+mac hostname   # comment
+mac,hostname   # comment
+mac            # without hostname
+```
 
-| Modalità  | Cosa controlla                                           |
-|-----------|----------------------------------------------------------|
-| `wan`     | stato del link WAN, velocità, potenza ottica RX/TX (dBm) |
-| `traffic` | traffico delle porte LAN (kbit/s e contatori)            |
-| `wifi`    | SSID attivi, traffico per rete e banda                   |
-| `hosts`   | host connessi, sconosciuti per porta e SSID              |
+Everything after `#` is ignored. Example:
 
-## Uso
+```
+# authorized devices
+86:79:1E:03:EF:B9   iPad            # phone
+B8:27:EB:E2:7D:1E   berry           # raspberry
+00:0C:29:8C:D3:92   opnsense        # VM
+```
+
+Rules:
+
+- the MAC must use the `xx:xx:xx:xx:xx:xx` format, with colons;
+- the hostname cannot contain spaces (use `-` or `_`);
+- a line with more than two fields, or an invalid MAC, makes the check fail,
+  reporting the line number.
+
+The hostname shown in the table comes from the file; if missing, the name announced
+by the device; if that is also missing, `(nessun nome)`.
+
+## Modes
+
+| Mode      | What it checks                                              |
+|-----------|-------------------------------------------------------------|
+| `wan`     | WAN link status, speed, optical power RX/TX (dBm)           |
+| `traffic` | LAN port traffic (kbit/s and counters)                      |
+| `wifi`    | Active SSIDs, traffic per network and band                  |
+| `hosts`   | Connected hosts, known/unknown per port and SSID            |
+
+## Usage
 
 ```bash
 check_zte_h388x -H 192.168.1.1 -m wan --expect-speed 1000 -w -25 -c -28 --creds zte.env
@@ -85,24 +86,24 @@ check_zte_h388x -H 192.168.1.1 -m wifi --creds zte.env
 check_zte_h388x -H 192.168.1.1 -m hosts -w 15 -c 25 --allowed-macs zte_macs.txt --creds zte.env
 ```
 
-Opzioni principali:
+Main options:
 
-| Opzione          | Significato                                          |
+| Option           | Meaning                                              |
 |------------------|------------------------------------------------------|
-| `-H`             | IP del modem                                         |
-| `-m`             | modalità (`wan`, `traffic`, `wifi`, `hosts`)         |
-| `--creds`        | file con `ZTE_USER` e `ZTE_PASS`                     |
-| `-p`             | porte LAN che devono essere `Up` (solo `traffic`)    |
-| `--expect-speed` | velocità attesa in Mbps per la WAN                   |
-| `-w` / `-c`      | soglie warning / critical                            |
-| `--allowed-macs` | file dei dispositivi autorizzati (solo `hosts`)      |
-| `-d`             | debug su stderr (solo test manuali)                  |
+| `-H`             | modem IP address                                     |
+| `-m`             | mode (`wan`, `traffic`, `wifi`, `hosts`)             |
+| `--creds`        | file with `ZTE_USER` and `ZTE_PASS`                  |
+| `-p`             | LAN ports that must be `Up` (`traffic` only)         |
+| `--expect-speed` | expected WAN speed in Mbps                           |
+| `-w` / `-c`      | warning / critical thresholds                        |
+| `--allowed-macs` | authorized devices file (`hosts` only)               |
+| `-d`             | debug output on stderr (manual tests only)           |
 
-Con `-w` negativo (es. dBm), passa il valore con lo spazio: `-w -25`.
+With a negative `-w` (e.g. dBm), pass the value with a space: `-w -25`.
 
-## Configurazione Icinga/OMD
+## Icinga/OMD configuration
 
-Comandi in `zte_h388x.cfg`, con il percorso dei file in `resource.cfg`:
+Commands in `zte_h388x.cfg`, with the file paths defined in `resource.cfg`:
 
 ```cfg
 define command {
@@ -111,43 +112,43 @@ define command {
 }
 ```
 
-Ogni check è un servizio su un host dedicato al modem. Il `check_interval`
-consigliato è di 5 minuti per il traffico (il calcolo della velocità dipende
-dall'intervallo tra due esecuzioni) e 10 per Wi-Fi e host.
+Each check is a service on a host dedicated to the modem. The recommended
+`check_interval` is 5 minutes for traffic (the speed calculation depends on the
+interval between two runs) and 10 minutes for Wi-Fi and hosts.
 
-## Formato dell'output
+## Output format
 
-Prima riga: stato e riassunto, con le perfdata dopo `|`.
+First line: status and summary, with the performance data after `|`.
 
 ```
 OK - 12 host connessi (6 WiFi, 6 LAN) [LAN2: 5 noti, 0 sconosciuti ; ...] | 'hosts'=12;15;25 ...
 ```
 
-Le righe successive (solo `hosts`) contengono la tabella dei dispositivi, senza
-bordi, con colonne allineate da spazi.
+The following lines (`hosts` only) contain the device table, without borders,
+with columns aligned by spaces.
 
-Perfdata:
+Performance data:
 
-- `c` dopo un valore indica un contatore cumulativo: serve al backend per calcolare
-  la derivata (velocità);
-- le etichette sono nomi semplici (lettere, cifre, `_`): così NagFlux le
-  registra come serie distinte.
+- `c` after a value marks a cumulative counter: it lets the backend calculate
+  the derivative (speed);
+- labels are simple names (letters, digits, `_`), so NagFlux stores them as
+  separate series.
 
-## Visualizzazione
+## Display
 
-Thruk non interpreta tag HTML nel long output e non garantisce un font
-monospazio: la tabella dei dispositivi è leggibile nel terminale con `-v`, e
-nel riassunto del servizio. Non usare il carattere `|` nel long output: Icinga
-lo interpreta come separatore delle perfdata.
+Thruk does not interpret HTML tags in the long output and does not guarantee a
+monospace font: the device table is readable in the terminal with `-v`, and in the
+service summary. Do not use the `|` character in the long output: Icinga reads it
+as the separator for performance data.
 
-## Risoluzione dei problemi
+## Troubleshooting
 
-- **`login rifiutato dal modem (login_need_refresh)`**: il login non è stato
-  completato. Verifica le credenziali e che lo User-Agent non sia cambiato.
-- **`sessione non valida (SessionTimeout)`**: la sessione non è legata alla
-  pagina corretta. Il plugin apre prima la pagina del menu, come il browser.
-- **`sezione ... assente nella risposta`**: il modem ha cambiato il formato
-  della pagina dopo un aggiornamento del firmware. Confronta la risposta con
-  quella del browser (F12 → Rete).
-- **Contatori azzerati**: il modem è stato riavviato. Il campione viene scartato
+- **`login rifiutato dal modem (login_need_refresh)`**: the login was not
+  completed. Check the credentials and that the User-Agent has not changed.
+- **`sessione non valida (SessionTimeout)`**: the session is not tied to the
+  correct page. The plugin opens the menu page first, as the browser does.
+- **`sezione ... assente nella risposta`**: the modem changed the page format after
+  a firmware update. Compare the response with the one from the browser (F12 → Network).
+- **Counters reset to zero**: the modem was rebooted. The sample is discarded and
+  the speed restarts from the next one.o. Il campione viene scartato
   e la velocità riparte dal successivo.
