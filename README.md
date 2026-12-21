@@ -1,2 +1,2 @@
-# zte-nagios-icinga
-ZTE Checks for Nagios Icinga monitoring tools
+# monitoring tools
+collection of scripts and configurations for various monitoring tools 
